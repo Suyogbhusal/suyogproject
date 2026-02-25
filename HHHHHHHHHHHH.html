@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEURAL STUDY // KEYWORD MATRIX</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;600;700;900&family=Exo+2:wght@200;300;400;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+
+:root{
+  --void:#00000a;
+  --deep:#020b18;
+  --panel:rgba(2,15,35,0.92);
+  --c1:#00f5c4;
+  --c2:#0af;
+  --c3:#7c3aed;
+  --c4:#f59e0b;
+  --c5:#ef4444;
+  --c6:#10b981;
+  --c7:#f97316;
+  --dim:#1e3a5f;
+  --muted:#4a7a9b;
+  --text:#b8d4e8;
+  --bright:#e8f4ff;
+  --mono:'Share Tech Mono',monospace;
+  --head:'Orbitron',monospace;
+  --body:'Exo 2',sans-serif;
+}
+
+html{scroll-behavior:smooth}
+
+body{
+  background:var(--void);
+  color:var(--text);
+  font-family:var(--body);
+  overflow-x:hidden;
+  cursor:none;
+}
+
+/* ═══ CUSTOM CURSOR ══════════════════════════════════════════════ */
+#cursor{
+  position:fixed;width:12px;height:12px;
+  background:var(--c1);
+  border-radius:50%;
+  pointer-events:none;z-index:9999;
+  transform:translate(-50%,-50%);
+  transition:transform 0.1s,background 0.2s;
+  mix-blend-mode:screen;
+  box-shadow:0 0 15px var(--c1),0 0 30px var(--c1);
+}
+#cursor-ring{
+  position:fixed;width:36px;height:36px;
+  border:1px solid var(--c1);
+  border-radius:50%;
+  pointer-events:none;z-index:9998;
+  transform:translate(-50%,-50%);
+  transition:all 0.18s cubic-bezier(0.16,1,0.3,1);
+  opacity:0.5;
+}
+
+/* ═══ CANVAS LAYERS ═══════════════════════════════════════════════ */
+#bg-canvas{position:fixed;inset:0;z-index:0}
+#hud-canvas{position:fixed;inset:0;z-index:1;pointer-events:none}
+
+/* ═══ SCANLINES ══════════════════════════════════════════════════ */
+.scanlines{
+  position:fixed;inset:0;z-index:2;pointer-events:none;
+  background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,0.06) 3px,rgba(0,0,0,0.06) 4px);
+}
+
+/* ═══ BOOT SCREEN ════════════════════════════════════════════════ */
+#boot{
+  position:fixed;inset:0;z-index:1000;
+  background:var(--void);
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  gap:24px;
+  transition:opacity 0.8s ease,visibility 0.8s ease;
+}
+#boot.done{opacity:0;visibility:hidden;pointer-events:none}
+
+.boot-logo{
+  font-family:var(--head);font-size:clamp(22px,4vw,42px);
+  font-weight:900;letter-spacing:6px;
+  background:linear-gradient(90deg,var(--c1),var(--c2),var(--c3));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-clip:text;
+  animation:logoPulse 1s ease infinite alternate;
+}
+@keyframes logoPulse{from{filter:brightness(1)}to{filter:brightness(1.4)}}
+
+.boot-line{
+  font-family:var(--mono);font-size:12px;color:var(--c1);
+  letter-spacing:2px;height:16px;
+}
+
+.boot-bar-wrap{
+  width:300px;height:3px;background:rgba(0,245,196,0.1);
+  border:1px solid rgba(0,245,196,0.2);overflow:hidden;
+}
+.boot-bar{height:100%;width:0;background:linear-gradient(90deg,var(--c1),var(--c2));
+  animation:bootLoad 2.2s cubic-bezier(0.4,0,0.2,1) 0.3s forwards;
+  box-shadow:0 0 10px var(--c1);
+}
+@keyframes bootLoad{to{width:100%}}
+
+.boot-log{
+  font-family:var(--mono);font-size:10px;color:var(--muted);
+  letter-spacing:1px;text-align:center;line-height:1.8;
+  max-width:400px;
+}
+
+/* ═══ PROGRESS BAR ═══════════════════════════════════════════════ */
+#progress{
+  position:fixed;top:0;left:0;height:2px;z-index:500;
+  background:linear-gradient(90deg,var(--c1),var(--c2),var(--c3));
+  box-shadow:0 0 8px var(--c1);
+  transition:width 0.1s;
+}
+
+/* ═══ MAIN LAYOUT ════════════════════════════════════════════════ */
+#app{position:relative;z-index:3;max-width:1140px;margin:0 auto;padding:0 20px 100px}
+
+/* ═══ HERO ════════════════════════════════════════════════════════ */
+.hero{
+  min-height:100vh;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  text-align:center;position:relative;padding:40px 0;
+}
+
+.hero-badge{
+  font-family:var(--mono);font-size:11px;letter-spacing:5px;
+  color:var(--c1);border:1px solid rgba(0,245,196,0.3);
+  padding:6px 16px;margin-bottom:32px;
+  background:rgba(0,245,196,0.05);
+  opacity:0;animation:fadeSlideUp 0.7s ease 2.8s forwards;
+}
+
+.hero-title{
+  font-family:var(--head);font-weight:900;
+  font-size:clamp(32px,7vw,82px);
+  line-height:0.95;letter-spacing:-1px;
+  margin-bottom:12px;
+}
+.hero-title .line1{
+  display:block;
+  background:linear-gradient(135deg,#fff 0%,var(--c2) 50%,var(--c1) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  opacity:0;animation:fadeSlideUp 0.8s ease 2.9s forwards;
+}
+.hero-title .line2{
+  display:block;font-size:0.55em;letter-spacing:10px;
+  color:var(--c3);opacity:0;animation:fadeSlideUp 0.8s ease 3.1s forwards;
+  -webkit-text-fill-color:var(--c3);
+}
+
+.hero-sub{
+  font-family:var(--mono);font-size:13px;color:var(--muted);
+  letter-spacing:3px;margin:24px 0 40px;
+  opacity:0;animation:fadeSlideUp 0.8s ease 3.3s forwards;
+}
+
+.hero-stats{
+  display:flex;gap:40px;justify-content:center;flex-wrap:wrap;
+  opacity:0;animation:fadeSlideUp 0.8s ease 3.5s forwards;
+}
+.stat{text-align:center}
+.stat-num{
+  font-family:var(--head);font-size:28px;font-weight:900;
+  color:var(--c1);
+  animation:countUp 2s ease 3.8s both;
+}
+.stat-label{font-family:var(--mono);font-size:9px;letter-spacing:3px;color:var(--muted)}
+
+.scroll-hint{
+  position:absolute;bottom:40px;
+  font-family:var(--mono);font-size:10px;letter-spacing:3px;color:var(--muted);
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  opacity:0;animation:fadeSlideUp 0.8s ease 4s forwards;
+}
+.scroll-arrow{
+  width:20px;height:20px;border-right:1px solid var(--c1);
+  border-bottom:1px solid var(--c1);
+  transform:rotate(45deg);
+  animation:scrollBounce 1.5s ease infinite;
+}
+@keyframes scrollBounce{0%,100%{transform:rotate(45deg) translate(0,0)}50%{transform:rotate(45deg) translate(4px,4px)}}
+
+/* ═══ SEARCH + CONTROLS ══════════════════════════════════════════ */
+.controls-wrap{
+  position:sticky;top:8px;z-index:100;
+  margin-bottom:48px;
+  opacity:0;animation:fadeSlideUp 0.7s ease 4.2s forwards;
+}
+.controls-inner{
+  background:rgba(0,5,20,0.96);
+  border:1px solid rgba(0,245,196,0.12);
+  border-radius:4px;
+  padding:12px 16px;
+  backdrop-filter:blur(20px);
+  display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+  box-shadow:0 8px 40px rgba(0,0,0,0.6),inset 0 1px 0 rgba(0,245,196,0.08);
+}
+.controls-inner:focus-within{border-color:rgba(0,245,196,0.35);box-shadow:0 0 30px rgba(0,245,196,0.08),0 8px 40px rgba(0,0,0,0.6)}
+
+.search-box{
+  display:flex;align-items:center;gap:10px;flex:1;min-width:200px;
+}
+.search-icon{font-family:var(--mono);color:var(--c1);font-size:14px}
+#search{
+  background:none;border:none;outline:none;
+  font-family:var(--mono);font-size:13px;color:var(--bright);
+  width:100%;letter-spacing:1px;
+}
+#search::placeholder{color:var(--dim)}
+
+.divider{width:1px;height:24px;background:var(--dim)}
+
+.btn{
+  font-family:var(--mono);font-size:10px;letter-spacing:2px;
+  padding:6px 14px;background:transparent;
+  border:1px solid var(--dim);color:var(--muted);
+  cursor:pointer;border-radius:2px;transition:all 0.2s;
+  white-space:nowrap;
+}
+.btn:hover{border-color:var(--c1);color:var(--c1);background:rgba(0,245,196,0.06);box-shadow:0 0 15px rgba(0,245,196,0.1)}
+
+/* ═══ CHAPTER SECTION ════════════════════════════════════════════ */
+.chapter{
+  margin-bottom:72px;
+  opacity:0;transform:translateY(40px);
+  transition:opacity 0.8s cubic-bezier(0.16,1,0.3,1),transform 0.8s cubic-bezier(0.16,1,0.3,1);
+}
+.chapter.in{opacity:1;transform:none}
+
+.ch-header{
+  display:grid;grid-template-columns:auto 1fr auto;
+  align-items:center;gap:16px;
+  padding:16px 24px;margin-bottom:24px;
+  border-left:3px solid var(--accent);
+  background:linear-gradient(90deg,rgba(var(--ar),var(--ag),var(--ab),0.07) 0%,transparent 100%);
+  position:relative;overflow:hidden;
+}
+.ch-header::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(90deg,transparent 0%,rgba(var(--ar),var(--ag),var(--ab),0.04) 50%,transparent 100%);
+  animation:sweep 4s ease-in-out infinite;
+}
+@keyframes sweep{0%{transform:translateX(-100%)}100%{transform:translateX(200%)}}
+
+.ch-id{
+  font-family:var(--head);font-size:10px;font-weight:700;
+  letter-spacing:3px;color:var(--accent);
+  border:1px solid var(--accent);padding:4px 10px;
+  background:rgba(var(--ar),var(--ag),var(--ab),0.08);
+}
+.ch-name{
+  font-family:var(--head);font-size:clamp(13px,2.5vw,17px);
+  font-weight:700;color:var(--bright);letter-spacing:1px;
+}
+.ch-count{
+  font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:2px;
+}
+
+/* ═══ TOPICS GRID ════════════════════════════════════════════════ */
+.topics{display:flex;flex-direction:column;gap:12px}
+
+.topic{
+  border:1px solid rgba(255,255,255,0.06);
+  border-radius:3px;
+  background:var(--panel);
+  overflow:hidden;
+  transition:border-color 0.3s,box-shadow 0.3s,transform 0.25s;
+}
+.topic:hover{
+  border-color:rgba(var(--ar),var(--ag),var(--ab),0.35);
+  box-shadow:0 0 40px rgba(var(--ar),var(--ag),var(--ab),0.08),inset 0 0 40px rgba(var(--ar),var(--ag),var(--ab),0.02);
+  transform:translateX(3px);
+}
+
+.topic-hd{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 20px;cursor:pointer;gap:12px;
+  user-select:none;
+}
+.topic-hd:hover .t-name{color:var(--accent)}
+
+.t-name{
+  font-family:var(--head);font-size:12px;font-weight:600;
+  letter-spacing:2.5px;color:var(--accent);
+  transition:color 0.2s;
+}
+.t-meta{display:flex;align-items:center;gap:12px}
+.t-kcount{font-family:var(--mono);font-size:9px;color:var(--dim);letter-spacing:2px}
+.t-toggle{
+  width:22px;height:22px;border:1px solid var(--dim);
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-size:14px;color:var(--dim);
+  transition:all 0.3s;border-radius:2px;
+}
+.topic.open .t-toggle{
+  border-color:var(--accent);color:var(--accent);
+  background:rgba(var(--ar),var(--ag),var(--ab),0.1);
+  transform:rotate(45deg);
+}
+
+.kw-body{
+  max-height:0;overflow:hidden;
+  transition:max-height 0.5s cubic-bezier(0.16,1,0.3,1);
+}
+.topic.open .kw-body{max-height:4000px}
+
+.kw-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
+  gap:1px;padding:0 1px 1px;
+  background:rgba(255,255,255,0.04);
+}
+
+/* ═══ KEYWORD CARD ═══════════════════════════════════════════════ */
+.kw{
+  background:var(--panel);
+  padding:16px 20px;
+  position:relative;overflow:hidden;
+  transition:background 0.25s;
+  cursor:default;
+}
+.kw::before{
+  content:'';position:absolute;
+  left:0;top:0;bottom:0;width:0;
+  background:linear-gradient(90deg,rgba(var(--ar),var(--ag),var(--ab),0.12),transparent);
+  transition:width 0.3s ease;
+}
+.kw:hover::before{width:60px}
+.kw:hover{background:rgba(var(--ar),var(--ag),var(--ab),0.04)}
+
+.kw-num{
+  position:absolute;top:10px;right:12px;
+  font-family:var(--mono);font-size:9px;color:var(--dim);letter-spacing:1px;
+}
+.kw-tag{
+  font-family:var(--mono);font-size:11px;font-weight:700;
+  color:var(--accent);letter-spacing:1.5px;
+  margin-bottom:6px;display:flex;align-items:center;gap:6px;
+}
+.kw-tag::before{content:'▸';font-size:9px;opacity:0.6}
+.kw-def{
+  font-family:var(--body);font-size:13px;
+  color:var(--text);line-height:1.6;font-weight:300;
+}
+
+mark{background:rgba(var(--ar),var(--ag),var(--ab),0.3);color:var(--accent);border-radius:2px;padding:0 2px}
+
+/* ═══ NO RESULTS ══════════════════════════════════════════════════ */
+.no-res{
+  font-family:var(--mono);color:var(--dim);
+  text-align:center;padding:60px;font-size:12px;letter-spacing:3px;
+  display:none;
+}
+
+/* ═══ FOOTER ══════════════════════════════════════════════════════ */
+.footer{
+  text-align:center;padding:48px 0 0;
+  border-top:1px solid rgba(0,245,196,0.08);
+  font-family:var(--mono);font-size:10px;letter-spacing:3px;color:var(--dim);
+}
+.footer em{color:var(--c1);font-style:normal}
+
+/* ═══ ANIMATIONS ══════════════════════════════════════════════════ */
+@keyframes fadeSlideUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:var(--void)}
+::-webkit-scrollbar-thumb{background:var(--dim);border-radius:99px}
+::-webkit-scrollbar-thumb:hover{background:var(--c1)}
+
+/* ACCENT VARIANTS — set via inline style --ar --ag --ab */
+</style>
+</head>
+<body>
+
+<!-- CURSOR -->
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<!-- LAYERS -->
+<canvas id="bg-canvas"></canvas>
+<canvas id="hud-canvas"></canvas>
+<div class="scanlines"></div>
+<div id="progress"></div>
+
+<!-- BOOT SCREEN -->
+<div id="boot">
+  <div class="boot-logo">NEURAL STUDY SYSTEM</div>
+  <div class="boot-line" id="bootLine">INITIALIZING...</div>
+  <div class="boot-bar-wrap"><div class="boot-bar"></div></div>
+  <div class="boot-log" id="bootLog"></div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-badge">// KEYWORD MATRIX — REVISION MODULE v3.0</div>
+    <h1 class="hero-title">
+      <span class="line1">QUICK REVISION</span>
+      <span class="line2">KEYWORD GUIDE</span>
+    </h1>
+    <p class="hero-sub">[ KEY TERMS TO MASTER FOR EVERY TOPIC ]</p>
+    <div class="hero-stats">
+      <div class="stat"><div class="stat-num" data-target="7">0</div><div class="stat-label">CHAPTERS</div></div>
+      <div class="stat"><div class="stat-num" data-target="17">0</div><div class="stat-label">TOPICS</div></div>
+      <div class="stat"><div class="stat-num" data-target="89">0</div><div class="stat-label">KEYWORDS</div></div>
+    </div>
+    <div class="scroll-hint">
+      <span>SCROLL TO EXPLORE</span>
+      <div class="scroll-arrow"></div>
+    </div>
+  </section>
+
+  <!-- CONTROLS -->
+  <div class="controls-wrap">
+    <div class="controls-inner">
+      <div class="search-box">
+        <span class="search-icon">⌕</span>
+        <input id="search" type="text" placeholder="SEARCH KEYWORDS, TOPICS, CHAPTERS...">
+      </div>
+      <div class="divider"></div>
+      <button class="btn" onclick="expandAll()">▼ EXPAND ALL</button>
+      <button class="btn" onclick="collapseAll()">▲ COLLAPSE ALL</button>
+    </div>
+  </div>
+
+  <div class="no-res" id="noRes">// NO RESULTS — TRY DIFFERENT QUERY</div>
+  <div id="chapters-root"></div>
+
+  <div class="footer"><em>★</em> STUDY THE KEYWORDS — THEY ARE THE BUILDING BLOCKS OF EVERY ANSWER <em>★</em></div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════════════════════════
+const DATA = [
+  {
+    id:"CH.01", title:"Computer Hardware & Memory",
+    rgb:[0,245,196], hex:"#00f5c4",
+    topics:[
+      { name:"COMPUTER ARCHITECTURE", keywords:[
+        {k:"CPU",d:"Central Processing Unit — the brain of the computer. Processes all instructions and calculations. Everything the computer does passes through the CPU first."},
+        {k:"ALU",d:"Arithmetic Logic Unit — lives inside the CPU. Performs all math operations (add, subtract, multiply) and logical comparisons (greater than, equal to, less than)."},
+        {k:"CU (Control Unit)",d:"Controls and coordinates ALL computer operations. Acts as the conductor of the CPU — directs other units on what to do and when to do it."},
+        {k:"Memory Unit",d:"Stores data and instructions either temporarily (RAM) or permanently (ROM) so the CPU can access them at high speed during processing."},
+        {k:"Input Device",d:"Hardware that sends data INTO the computer for processing. Examples: keyboard, mouse, scanner, microphone, touchscreen, webcam."},
+        {k:"Output Device",d:"Hardware that delivers processed results FROM the computer to the user. Examples: monitor, printer, speaker, projector, plotter."},
+        {k:"Bus",d:"Electrical pathways/wires that carry data signals between the CPU, memory, and peripheral devices. Three types: Data Bus, Address Bus, Control Bus."},
+        {k:"Block Diagram",d:"A simplified schematic using labeled boxes and directional arrows showing how all computer components connect and communicate with each other."},
+        {k:"Interconnected",d:"All components (CPU, memory, I/O devices) are linked and continuously communicate with each other to function as one unified computing system."}
+      ]},
+      { name:"SECONDARY MEMORY", keywords:[
+        {k:"HDD (Hard Disk Drive)",d:"Magnetic storage using spinning platters coated with magnetic material. A read/write head floats over the platters to store data. Large capacity, cheap, but slower than SSD."},
+        {k:"SSD (Solid State Drive)",d:"Flash-based storage with zero moving parts. Uses NAND flash memory chips. Up to 10x faster than HDD, more durable, silent, but costs more per gigabyte."},
+        {k:"Optical Disk",d:"Storage media (CD/DVD/Blu-ray) that uses laser light beams to read/write data encoded as microscopic pits and lands on a reflective disc surface."},
+        {k:"USB Drive",d:"Compact portable flash storage device connecting via USB port. Also called pen drive or flash drive. Convenient for transferring data between devices."},
+        {k:"Non-volatile",d:"Memory that retains ALL stored data permanently even when electrical power is completely cut off. All secondary storage devices are non-volatile."},
+        {k:"Magnetic Disk",d:"Storage technology using magnetic coating on a spinning disk surface. The HDD is a magnetic disk. A magnetic head reads/writes data by magnetizing small areas."},
+        {k:"Flash Memory",d:"Type of non-volatile electronic memory chip used in SSDs, USB drives, and memory cards. Fast, compact, shock-resistant, and consumes very little power."}
+      ]},
+      { name:"VOLATILE vs NON-VOLATILE", keywords:[
+        {k:"RAM (Random Access Memory)",d:"Primary working memory while the computer runs. Extremely fast but ALL data vanishes instantly when power is switched off. Measured in GB (8GB, 16GB, 32GB)."},
+        {k:"ROM (Read Only Memory)",d:"Permanent memory storing essential firmware/BIOS that boots the system. Data is hardwired in and retained permanently regardless of power state."},
+        {k:"Volatile",d:"Memory that completely erases all data the instant power is removed. RAM is volatile. Think of it as a whiteboard that is wiped clean when you turn off the lights."},
+        {k:"Non-volatile",d:"Memory that retains all data indefinitely without any power supply. ROM, HDD, SSD, optical disks, and USB drives are all non-volatile by nature."},
+        {k:"DRAM (Dynamic RAM)",d:"Most common RAM type used as main computer memory. Must be electrically refreshed thousands of times per second to maintain stored data. Cheap and high-density."},
+        {k:"SRAM (Static RAM)",d:"Faster and more reliable than DRAM. Does not need constant refreshing. Used in CPU cache memory (L1/L2/L3). Much more expensive and lower density than DRAM."},
+        {k:"EPROM",d:"Erasable Programmable ROM — can be erased using ultraviolet (UV) light exposure and then reprogrammed with new firmware data. Has a quartz window on top."}
+      ]}
+    ]
+  },
+  {
+    id:"CH.02", title:"Number System",
+    rgb:[0,170,255], hex:"#00aaff",
+    topics:[
+      { name:"BINARY TO DECIMAL CONVERSION", keywords:[
+        {k:"Base-2 (Binary)",d:"Number system using only digits 0 and 1. Every piece of digital information inside a computer is ultimately stored and processed as binary bits (0s and 1s)."},
+        {k:"Base-10 (Decimal)",d:"The everyday human number system using digits 0–9. The target system when converting from binary. Called decimal because it is based on powers of 10."},
+        {k:"Positional Value",d:"Each digit's contribution to the total number depends on its POSITION. In binary, each position from right to left represents the next power of 2 (1, 2, 4, 8, 16...)."},
+        {k:"Powers of 2",d:"The positional values in binary: 2⁰=1, 2¹=2, 2²=4, 2³=8, 2⁴=16, 2⁵=32, 2⁶=64, 2⁷=128. Each position doubles moving left."},
+        {k:"MSB (Most Significant Bit)",d:"The LEFTMOST bit in a binary number. Carries the highest positional value (largest power of 2) and therefore has the greatest impact on the total decimal result."},
+        {k:"LSB (Least Significant Bit)",d:"The RIGHTMOST bit in a binary number. Represents the smallest positional value: 2⁰ = 1. Always listed first when reading binary from right to left."},
+        {k:"Bit",d:"Binary digit — a single 0 or 1. The absolute smallest unit of data in any digital computing system. 8 bits = 1 byte, 1024 bytes = 1 kilobyte."},
+        {k:"Multiply & Sum Method",d:"Conversion technique: multiply each binary digit (0 or 1) by its corresponding positional power of 2, then sum all results. Example: 1011 = 8+0+2+1 = 11."}
+      ]}
+    ]
+  },
+  {
+    id:"CH.03", title:"Operating System",
+    rgb:[16,185,129], hex:"#10b981",
+    topics:[
+      { name:"FUNCTIONS OF OS", keywords:[
+        {k:"Memory Management",d:"OS allocates RAM to running programs, tracks which memory is in use vs free, prevents programs from accessing each other's memory, and handles virtual memory using disk space."},
+        {k:"Process Management",d:"OS manages all active processes — creating, scheduling, suspending, and terminating them. Uses the CPU scheduler to decide which process runs at any given moment."},
+        {k:"File Management",d:"OS maintains a hierarchical file system of directories and files. Handles creation, reading, writing, renaming, and deletion of files. Controls access permissions."},
+        {k:"Security",d:"OS enforces user authentication (passwords, biometrics), access control lists (who can access what), data encryption, and protects system resources from unauthorized access."},
+        {k:"Device Management",d:"OS communicates with all hardware peripherals through device drivers. Manages I/O requests, handles device conflicts, and provides a uniform interface to diverse hardware."},
+        {k:"User Interface",d:"GUI (Graphical User Interface) — windows, icons, mouse interaction. CLI (Command Line Interface) — text-based terminal commands. OS provides both for user interaction."},
+        {k:"Multitasking",d:"OS runs multiple programs simultaneously by rapidly switching CPU execution between processes (time-sharing). Creates illusion that everything runs at the exact same time."},
+        {k:"Scheduling",d:"CPU scheduling algorithms that decide process execution order: Round Robin (equal time slices), Priority Scheduling (by importance), FCFS (first come, first served)."}
+      ]},
+      { name:"SYSTEM SOFTWARE", keywords:[
+        {k:"OS (Operating System)",d:"Master system software managing ALL hardware and software resources. Without it nothing else runs. Examples: Windows 11, Ubuntu Linux, macOS Ventura, Android, iOS."},
+        {k:"Compiler",d:"Translates ENTIRE high-level source code (C, C++, Java) into machine code all at once BEFORE execution. Creates a standalone executable file. Faster execution than interpreted."},
+        {k:"Interpreter",d:"Translates and executes code LINE-BY-LINE at runtime. Easier debugging, no compilation step needed. Examples: Python, JavaScript, Ruby interpreters. Slower than compiled."},
+        {k:"Device Driver",d:"Specialized software allowing OS to communicate with specific hardware. Without drivers, OS cannot control printers, graphics cards, sound cards, or network adapters."},
+        {k:"Assembler",d:"Converts assembly language (human-readable low-level code with mnemonics like MOV, ADD) into binary machine code that the CPU can directly execute."},
+        {k:"Loader",d:"Loads compiled executable programs from secondary storage into RAM, sets up the execution environment, and transfers control to the program's entry point to start running."},
+        {k:"Linker",d:"Combines multiple separately compiled object files and external library files into a single unified executable program, resolving all cross-references between modules."},
+        {k:"Utility Software",d:"Maintenance programs that optimize, protect, and manage the computer system. Examples: antivirus, disk cleanup, defragmenter, backup software, file compression tools."}
+      ]}
+    ]
+  },
+  {
+    id:"CH.05", title:"Loops in C Programming",
+    rgb:[124,58,237], hex:"#7c3aed",
+    topics:[
+      { name:"DO-WHILE LOOP", keywords:[
+        {k:"Exit-controlled",d:"Defining characteristic of do-while — the condition is evaluated AFTER the loop body has already executed. The program exits only after checking the condition at the bottom."},
+        {k:"Executes At Least Once",d:"Guaranteed — even if the condition is completely FALSE from the very beginning, the loop body will always run exactly one time before any condition is checked."},
+        {k:"Condition at End",d:"In do-while syntax, the while(condition) clause sits at the BOTTOM after the closing brace. This placement is what makes it exit-controlled and fundamentally different from while."},
+        {k:"Syntax: do { } while()",d:"Exact C syntax structure: do { /* body */ } while(condition); — The body executes first, then condition is evaluated. Semicolon after closing parenthesis is REQUIRED."},
+        {k:"Semicolon Mandatory",d:"do-while MUST end with a semicolon: while(condition); — This semicolon is unique to do-while and a very common syntax error trap in C programming exams."},
+        {k:"Post-test Loop",d:"Technical classification: 'Post' means after — the condition test happens POST (after) the loop body executes. Contrast with while loop which is a pre-test loop."}
+      ]},
+      { name:"DO-WHILE vs WHILE LOOP", keywords:[
+        {k:"Entry-controlled (while)",d:"The while loop checks its condition BEFORE the loop body. If condition is FALSE from the start, the body NEVER runs — zero executions are possible with a while loop."},
+        {k:"Exit-controlled (do-while)",d:"The do-while checks condition AFTER the body runs. Body ALWAYS runs at least once. Condition is evaluated afterward to decide if another iteration happens."},
+        {k:"Condition Position",d:"while: condition is at TOP → while(cond) { }. do-while: condition at BOTTOM → do { } while(cond); — This single positional difference changes the entire behavior."},
+        {k:"Minimum Executions",d:"while loop: ZERO minimum (body may never execute). do-while: ONE minimum (body always executes at least once). This is THE fundamental and most important difference."},
+        {k:"Pre-test vs Post-test",d:"Pre-test = condition checked BEFORE body (while loop). Post-test = condition checked AFTER body (do-while). Two ways to express the core distinction."},
+        {k:"Use Cases",d:"While: use when you might need zero iterations (e.g., reading empty input). Do-while: use when at least one execution is always needed (e.g., menu display, input validation)."}
+      ]},
+      { name:"FOR vs WHILE LOOP", keywords:[
+        {k:"Known Iterations (for)",d:"Use FOR when you know EXACTLY how many times to repeat BEFORE the loop starts. Perfect for counting, iterating arrays, or repeating a fixed number of times."},
+        {k:"Unknown Iterations (while)",d:"Use WHILE when the number of repetitions depends on a runtime condition you cannot predict in advance — continues until some event or condition triggers a stop."},
+        {k:"Initialization",d:"FOR: counter initialization is INSIDE the loop header — for(i=0; ...). WHILE: initialization must be written SEPARATELY before the while statement begins."},
+        {k:"Increment/Update",d:"FOR: counter update (i++, i--) is written INSIDE the loop header as the third expression. WHILE: update must be manually written INSIDE the loop body."},
+        {k:"Compact Syntax (for)",d:"for(initialization; condition; update) — All three control elements packed into a single line header. Makes counting loops cleaner, less error-prone, and easier to read."},
+        {k:"Counter Variable",d:"A variable (typically i, j, k, n, count) used to track the number of loop iterations completed so far. Essential for for-loops and indexed array traversal."},
+        {k:"Flexibility (while)",d:"While loop is more flexible — its condition can be any boolean expression, not just a simple counter. Good for event-driven loops, reading input, or waiting for flags."}
+      ]}
+    ]
+  },
+  {
+    id:"CH.06", title:"CSS — Cascading Style Sheets",
+    rgb:[245,158,11], hex:"#f59e0b",
+    topics:[
+      { name:"TYPES OF CSS", keywords:[
+        {k:"Inline CSS",d:"CSS written directly inside an HTML tag via the style attribute: <p style=\"color:red;\">. Highest specificity, overrides everything. Poor for maintenance — affects only that one element."},
+        {k:"Internal CSS",d:"CSS rules written inside <style> tags placed in the <head> section of the HTML file. Applies to the entire page but only that single file. Good for single-page customization."},
+        {k:"External CSS",d:"CSS stored in a separate .css file and linked via <link rel=\"stylesheet\" href=\"style.css\"> in the HTML <head>. One file can style an entire website. Industry best practice."},
+        {k:"style attribute",d:"HTML attribute used for inline CSS: style=\"property: value;\". Applied directly on the opening tag. Has highest priority in the specificity cascade — overrides all other CSS rules."},
+        {k:"<style> tag",d:"HTML element placed inside <head> containing internal CSS rules. All rules inside apply stylesheet-wide to the current HTML document only."},
+        {k:".css file",d:"Separate file with .css extension holding all styling rules for a website. Linked with <link> tag. Can be cached by browsers, improving load performance across multiple pages."},
+        {k:"<link> tag",d:"HTML tag used in <head> to link external CSS: <link rel=\"stylesheet\" href=\"styles.css\">. Connects the HTML document to external styling resources."},
+        {k:"Specificity",d:"CSS rule for resolving style conflicts: Inline (1,0,0,0) > ID (0,1,0,0) > Class (0,0,1,0) > Element (0,0,0,1). Higher specificity always wins, regardless of order."},
+        {k:"Cascading",d:"The 'C' in CSS. Styles flow downward and can override previous rules based on three factors: specificity, source order (later wins), and !important declarations."},
+        {k:"Separation of Concerns",d:"Core design principle: HTML = structure/content, CSS = presentation/styling, JavaScript = behavior/logic. Keeping them separate makes code maintainable, reusable, and professional."}
+      ]}
+    ]
+  },
+  {
+    id:"CH.07", title:"Multimedia",
+    rgb:[249,115,22], hex:"#f97316",
+    topics:[
+      { name:"COMPONENTS OF MULTIMEDIA", keywords:[
+        {k:"Text",d:"Written words, characters, symbols, and numbers displayed on screen. The most fundamental and universal multimedia component — conveys precise information and narrative."},
+        {k:"Audio",d:"Sound elements including background music, voiceovers, narration, sound effects, and dialogue. Dramatically increases emotional engagement and information retention."},
+        {k:"Video",d:"Sequences of moving images (recorded or computer-generated) played in real time. Combines visual and audio channels to efficiently convey complex concepts and storytelling."},
+        {k:"Images",d:"Still visual content — photographs, illustrations, diagrams, infographics, and screenshots. Humans process images 60,000× faster than text, making them powerful communication tools."},
+        {k:"Animation",d:"Rapid sequence of frames creating the illusion of movement and transformation. Types: 2D, 3D, GIF, sprite, keyframe. Used in education, entertainment, UI design, and data visualization."},
+        {k:"Graphics",d:"Purposefully designed visual elements: logos, charts, icons, diagrams, data visualizations, and illustrations. Communicate complex information visually, efficiently, and attractively."},
+        {k:"Interactivity",d:"User's ability to actively control and engage with multimedia content through input (clicks, taps, keyboard, voice). Transforms passive consumption into active, personalized experience."},
+        {k:"Hyperlink",d:"Clickable element (text or image) that navigates to another resource — web page, file, anchor, email, or download. The fundamental navigational building block of the World Wide Web."}
+      ]}
+    ]
+  },
+  {
+    id:"CH.08", title:"Cybercrime & Prevention",
+    rgb:[239,68,68], hex:"#ef4444",
+    topics:[
+      { name:"PREVENTION OF CYBERCRIME", keywords:[
+        {k:"Strong Password",d:"Complex credential using UPPERCASE + lowercase + digits (0-9) + symbols (!@#$%). Minimum 12 characters. Unique per account. Never reused, shared, or written down."},
+        {k:"Antivirus Software",d:"Security software that continuously scans, detects, quarantines, and eliminates malicious software — viruses, worms, trojans, spyware, ransomware, and adware — in real time."},
+        {k:"Firewall",d:"Network security barrier that monitors ALL incoming/outgoing traffic and enforces rules to block unauthorized connections, suspicious packets, and intrusion attempts."},
+        {k:"Two-Factor Auth (2FA)",d:"Authentication requiring TWO separate identity proofs: your password PLUS a time-limited OTP sent to your phone or generated by an authenticator app. Blocks stolen password attacks."},
+        {k:"Encryption",d:"Mathematical transformation of data into unreadable ciphertext using an encryption key. Only authorized parties with the correct decryption key can recover the original data."},
+        {k:"Safe Browsing",d:"Practice of only visiting HTTPS websites, carefully verifying URLs before entering credentials, never clicking unverified links, and avoiding downloading unknown file attachments."},
+        {k:"Phishing Awareness",d:"Ability to identify deceptive emails, fake websites, and fraudulent messages designed to steal credentials or personal data. Always verify sender identity before clicking anything."},
+        {k:"Software Updates",d:"Installing security patches immediately when released. Updates close known vulnerabilities (CVEs) in OS, browsers, and apps that attackers actively exploit to compromise systems."},
+        {k:"VPN (Virtual Private Network)",d:"Creates an encrypted tunnel for all internet traffic. Masks your real IP address, prevents ISP tracking, and protects sensitive data from interception on public Wi-Fi networks."},
+        {k:"Data Backup",d:"Regular scheduled copies of critical files stored in separate locations (3-2-1 rule: 3 copies, 2 different media types, 1 offsite). Essential recovery strategy against ransomware and drive failure."}
+      ]}
+    ]
+  }
+];
+
+// ═══════════════════════════════════════════════════════════════
+// RENDER
+// ═══════════════════════════════════════════════════════════════
+function render(filter=''){
+  const root=document.getElementById('chapters-root');
+  root.innerHTML='';
+  let total=0;
+
+  DATA.forEach((ch,ci)=>{
+    const [r,g,b]=ch.rgb;
+    const chDiv=document.createElement('div');
+    chDiv.className='chapter';
+    chDiv.style.setProperty('--accent',ch.hex);
+    chDiv.style.setProperty('--ar',r);
+    chDiv.style.setProperty('--ag',g);
+    chDiv.style.setProperty('--ab',b);
+
+    const kwTotal=ch.topics.reduce((a,t)=>a+t.keywords.length,0);
+    let topicsHTML='';
+    let chHasContent=false;
+
+    ch.topics.forEach((topic,ti)=>{
+      let kwHTML='';
+      let topicHasContent=false;
+
+      topic.keywords.forEach((kw,ki)=>{
+        const kMatch=!filter||kw.k.toLowerCase().includes(filter);
+        const dMatch=!filter||kw.d.toLowerCase().includes(filter);
+        const tMatch=!filter||topic.name.toLowerCase().includes(filter);
+        const cMatch=!filter||ch.title.toLowerCase().includes(filter);
+        const show=!filter||kMatch||dMatch||tMatch||cMatch;
+        if(show){
+          topicHasContent=true;chHasContent=true;
+          const hl=s=>filter?s.replace(new RegExp(`(${filter.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')})`, 'gi'),'<mark>$1</mark>'):s;
+          kwHTML+=`<div class="kw"><div class="kw-num">#${String(ki+1).padStart(2,'0')}</div><div class="kw-tag">${hl(kw.k)}</div><div class="kw-def">${hl(kw.d)}</div></div>`;
+        }
+      });
+
+      if(!filter||topicHasContent){
+        const isOpen=!filter?ti===0:true;
+        topicsHTML+=`
+        <div class="topic${isOpen?' open':''}">
+          <div class="topic-hd" onclick="this.parentElement.classList.toggle('open')">
+            <div class="t-name">${topic.name}</div>
+            <div class="t-meta">
+              <span class="t-kcount">${topic.keywords.length} KEYS</span>
+              <div class="t-toggle">+</div>
+            </div>
+          </div>
+          <div class="kw-body"><div class="kw-grid">${kwHTML}</div></div>
+        </div>`;
+      }
+    });
+
+    if(!filter||chHasContent){
+      total++;
+      chDiv.innerHTML=`
+      <div class="ch-header">
+        <div class="ch-id">${ch.id}</div>
+        <div class="ch-name">${ch.title}</div>
+        <div class="ch-count">${kwTotal} KEYWORDS</div>
+      </div>
+      <div class="topics">${topicsHTML}</div>`;
+      root.appendChild(chDiv);
+      requestAnimationFrame(()=>setTimeout(()=>chDiv.classList.add('in'),ci*80));
+    }
+  });
+
+  document.getElementById('noRes').style.display=total===0?'block':'none';
+}
+
+function expandAll(){document.querySelectorAll('.topic').forEach(t=>t.classList.add('open'))}
+function collapseAll(){document.querySelectorAll('.topic').forEach(t=>t.classList.remove('open'))}
+
+document.getElementById('search').addEventListener('input',e=>{
+  render(e.target.value.toLowerCase().trim());
+});
+
+// ═══════════════════════════════════════════════════════════════
+// BACKGROUND CANVAS — MATRIX RAIN + NEBULA
+// ═══════════════════════════════════════════════════════════════
+(()=>{
+  const canvas=document.getElementById('bg-canvas');
+  const ctx=canvas.getContext('2d');
+  let W,H,cols,drops;
+  const CHARS='01アイウエオカキクケコサシスセソタチツテトナニヌネノABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  const FS=14;
+
+  function resize(){
+    W=canvas.width=window.innerWidth;
+    H=canvas.height=window.innerHeight;
+    cols=Math.floor(W/FS);
+    drops=Array(cols).fill(1);
+  }
+
+  let frame=0;
+  function draw(){
+    frame++;
+    ctx.fillStyle='rgba(0,0,10,0.045)';
+    ctx.fillRect(0,0,W,H);
+
+    ctx.font=FS+'px Share Tech Mono';
+    for(let i=0;i<drops.length;i++){
+      const char=CHARS[Math.floor(Math.random()*CHARS.length)];
+      const alpha=Math.random();
+      if(alpha>0.85){
+        ctx.fillStyle='rgba(0,245,196,0.9)';
+      } else if(alpha>0.5){
+        ctx.fillStyle='rgba(0,170,255,0.35)';
+      } else {
+        ctx.fillStyle='rgba(0,80,120,0.2)';
+      }
+      ctx.fillText(char,i*FS,drops[i]*FS);
+      if(drops[i]*FS>H&&Math.random()>0.975) drops[i]=0;
+      drops[i]++;
+    }
+    requestAnimationFrame(draw);
+  }
+
+  window.addEventListener('resize',resize);
+  resize();draw();
+})();
+
+// ═══════════════════════════════════════════════════════════════
+// HUD CANVAS — CORNER DECORATIONS + SCAN LINE
+// ═══════════════════════════════════════════════════════════════
+(()=>{
+  const c=document.getElementById('hud-canvas');
+  const cx=c.getContext('2d');
+  let W,H,scanY=0;
+
+  function resize(){W=c.width=window.innerWidth;H=c.height=window.innerHeight;}
+  window.addEventListener('resize',resize);resize();
+
+  function corner(x,y,size,flipX,flipY){
+    cx.save();cx.translate(x,y);cx.scale(flipX?-1:1,flipY?-1:1);
+    cx.beginPath();cx.moveTo(0,0);cx.lineTo(size,0);
+    cx.strokeStyle='rgba(0,245,196,0.6)';cx.lineWidth=1.5;cx.stroke();
+    cx.beginPath();cx.moveTo(0,0);cx.lineTo(0,size);
+    cx.strokeStyle='rgba(0,245,196,0.6)';cx.lineWidth=1.5;cx.stroke();
+    cx.restore();
+  }
+
+  let t=0;
+  function draw(){
+    cx.clearRect(0,0,W,H);
+    const s=36;const pad=16;
+    corner(pad,pad,s,false,false);
+    corner(W-pad,pad,s,true,false);
+    corner(pad,H-pad,s,false,true);
+    corner(W-pad,H-pad,s,true,true);
+
+    // Horizontal scan beam
+    t+=0.3;
+    scanY=(Math.sin(t*0.015)*H*0.5)+(H*0.5);
+    const grad=cx.createLinearGradient(0,scanY-60,0,scanY+60);
+    grad.addColorStop(0,'rgba(0,245,196,0)');
+    grad.addColorStop(0.5,'rgba(0,245,196,0.04)');
+    grad.addColorStop(1,'rgba(0,245,196,0)');
+    cx.fillStyle=grad;
+    cx.fillRect(0,scanY-60,W,120);
+
+    // Thin scan line
+    cx.beginPath();cx.moveTo(0,scanY);cx.lineTo(W,scanY);
+    cx.strokeStyle='rgba(0,245,196,0.15)';cx.lineWidth=1;cx.stroke();
+
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ═══════════════════════════════════════════════════════════════
+// CURSOR
+// ═══════════════════════════════════════════════════════════════
+(()=>{
+  const dot=document.getElementById('cursor');
+  const ring=document.getElementById('cursor-ring');
+  let mx=0,my=0,rx=0,ry=0;
+  document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;dot.style.left=mx+'px';dot.style.top=my+'px';});
+  function lerp(a,b,t){return a+(b-a)*t}
+  function loop(){rx=lerp(rx,mx,0.12);ry=lerp(ry,my,0.12);ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(loop);}
+  loop();
+  document.querySelectorAll('button,input,.topic-hd,.kw,.btn').forEach(el=>{
+    el.addEventListener('mouseenter',()=>{dot.style.transform='translate(-50%,-50%) scale(2)';ring.style.transform='translate(-50%,-50%) scale(1.5)';ring.style.borderColor='var(--c1)';});
+    el.addEventListener('mouseleave',()=>{dot.style.transform='translate(-50%,-50%) scale(1)';ring.style.transform='translate(-50%,-50%) scale(1)';ring.style.borderColor='var(--c1)';});
+  });
+})();
+
+// ═══════════════════════════════════════════════════════════════
+// PROGRESS BAR
+// ═══════════════════════════════════════════════════════════════
+window.addEventListener('scroll',()=>{
+  const pct=window.scrollY/(document.body.scrollHeight-window.innerHeight)*100;
+  document.getElementById('progress').style.width=pct+'%';
+});
+
+// ═══════════════════════════════════════════════════════════════
+// INTERSECTION OBSERVER
+// ═══════════════════════════════════════════════════════════════
+function initObs(){
+  const obs=new IntersectionObserver(entries=>{
+    entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('in');});
+  },{threshold:0.08});
+  document.querySelectorAll('.chapter').forEach(el=>obs.observe(el));
+}
+
+// ═══════════════════════════════════════════════════════════════
+// COUNTER ANIMATION
+// ═══════════════════════════════════════════════════════════════
+function animateCounters(){
+  document.querySelectorAll('.stat-num').forEach(el=>{
+    const target=+el.dataset.target;
+    let cur=0;
+    const step=Math.ceil(target/40);
+    const iv=setInterval(()=>{
+      cur=Math.min(cur+step,target);
+      el.textContent=cur;
+      if(cur>=target)clearInterval(iv);
+    },40);
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// BOOT SEQUENCE
+// ═══════════════════════════════════════════════════════════════
+const BOOT_LINES=[
+  'LOADING NEURAL NETWORK MODULES...',
+  'INITIALIZING KEYWORD DATABASE...',
+  'COMPILING CHAPTER INDICES...',
+  'CALIBRATING STUDY MATRIX...',
+  'MOUNTING MEMORY BANKS...',
+  'SYSTEM READY.'
+];
+const LOG_LINES=[
+  '> kernel.study loaded at 0x00FF2A4C',
+  '> chapter_map[7] allocated',
+  '> keyword_index[89] compiled',
+  '> renderer.webgl initialized',
+  '> ACCESS GRANTED — WELCOME'
+];
+
+let bootIdx=0;
+function bootTick(){
+  if(bootIdx<BOOT_LINES.length){
+    document.getElementById('bootLine').textContent=BOOT_LINES[bootIdx];
+    document.getElementById('bootLog').textContent=LOG_LINES[Math.min(bootIdx,LOG_LINES.length-1)];
+    bootIdx++;
+    setTimeout(bootTick,bootIdx===BOOT_LINES.length?600:380);
+  } else {
+    setTimeout(()=>{
+      document.getElementById('boot').classList.add('done');
+      render();
+      setTimeout(()=>{initObs();animateCounters();},600);
+    },400);
+  }
+}
+setTimeout(bootTick,400);
+</script>
+</body>
+</html>
